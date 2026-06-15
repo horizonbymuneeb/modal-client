@@ -32,13 +32,24 @@ async def test_roundtrip(servicer, client):
         # Note: if this blows up significantly, it's most likely because
         # cloudpickle can't find a class in the global scope. When this
         # happens, it tries to serialize the entire class along with the
-        # object. The reason it doesn't find the class in the global scope
+        # object. The reason it doesn't find a class in the global scope
         # is most likely because the name doesn't match. To fix this, make
         # sure that cls.__name__ (which is something synchronicity sets)
         # is the same as the symbol defined in the global scope.
         q_roundtrip = deserialize(data, client)
         assert isinstance(q_roundtrip, Queue)
         assert q.object_id == q_roundtrip.object_id
+
+
+def test_deserialize_unicode_string(client):
+    # Regression test: deserialize() must use encoding="utf-8" so that
+    # bytes produced by the server containing non-ASCII (e.g. Chinese,
+    # emoji, accented characters) decode correctly instead of raising
+    # UnicodeDecodeError. See #4116.
+    obj = {"path": "/游戏/", "label": "café 🎉", "name": "测试"}
+    data = serialize(obj)
+    assert deserialize(data, client) == obj
+
 
 
 @pytest.mark.asyncio

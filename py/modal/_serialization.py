@@ -72,9 +72,9 @@ class Pickler(cloudpickle.Pickler):
 
 
 class Unpickler(pickle.Unpickler):
-    def __init__(self, client, buf):
+    def __init__(self, client, buf, *, encoding="utf-8"):
         self.client = client
-        super().__init__(buf)
+        super().__init__(buf, encoding=encoding)
 
     def persistent_load(self, pid):
         if len(pid) == 2:
@@ -112,7 +112,7 @@ def deserialize(s: bytes, client) -> Any:
 
     env = "local" if is_local() else "remote"
     try:
-        return Unpickler(client, io.BytesIO(s)).load()
+        return Unpickler(client, io.BytesIO(s), encoding="utf-8").load()
     except AttributeError as exc:
         # We use a different cloudpickle version pre- and post-3.11. Unfortunately cloudpickle
         # doesn't expose some kind of serialization version number, so we have to guess based
